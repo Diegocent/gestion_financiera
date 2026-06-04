@@ -1,0 +1,80 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum CategoryType {
+  Ingreso
+  Egreso
+  Ambos
+}
+
+enum AccountType {
+  Efectivo
+  Tarjeta
+  Prestamo
+}
+
+enum TransactionType {
+  Ingreso
+  Egreso
+}
+
+model Category {
+  id            String       @id @default(uuid())
+  name          String
+  type          CategoryType
+  transactions  Transaction[]
+  promotions    Promotion[]
+  createdAt     DateTime     @default(now())
+}
+
+model Account {
+  id            String        @id @default(uuid())
+  name          String
+  type          AccountType
+  debtBalance   Decimal       @default(0) @db.Decimal(14, 2)
+  transactions  Transaction[]
+  createdAt     DateTime      @default(now())
+}
+
+model Transaction {
+  id              String          @id @default(uuid())
+  amount          Decimal         @db.Decimal(14, 2)
+  date            DateTime        @default(now())
+  type            TransactionType
+  title           String
+  description     String?
+  receiptUrl      String?
+  categoryId      String
+  category        Category        @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  accountId       String?
+  account         Account?        @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  items           TransactionItem[]
+  createdAt       DateTime        @default(now())
+}
+
+model TransactionItem {
+  id            String      @id @default(uuid())
+  name          String
+  amount        Decimal     @db.Decimal(14, 2)
+  transactionId String
+  transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+}
+
+model Promotion {
+  id            String    @id @default(uuid())
+  storeName     String
+  logoUrl       String?
+  detail        String
+  activeDays    Int[]
+  startDate     DateTime
+  endDate       DateTime
+  categoryId    String
+  category      Category  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  createdAt     DateTime  @default(now())
+}
